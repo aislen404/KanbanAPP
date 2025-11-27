@@ -619,7 +619,7 @@ Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más det
 
 ## 👤 Autor
 
-Tu nombre - [@tu-usuario](https://github.com/tu-usuario)
+[@aislen404](https://github.com/aislen404)
 
 ## 🙏 Agradecimientos
 
