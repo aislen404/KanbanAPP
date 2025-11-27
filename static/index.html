@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Personal - Gestión de Tareas</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1><i class="fas fa-tasks"></i> Kanban Personal</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="btnNuevaTarea">
+                    <i class="fas fa-plus"></i> Nueva Tarea
+                </button>
+                <button class="btn btn-secondary" id="btnRefrescar">
+                    <i class="fas fa-sync-alt"></i> Actualizar
+                </button>
+            </div>
+        </header>
+
+        <!-- Filtros -->
+        <div class="filters">
+            <div class="filter-group">
+                <label for="filtroPrioridad">
+                    <i class="fas fa-filter"></i> Filtrar por Prioridad:
+                </label>
+                <select id="filtroPrioridad" class="select-filter">
+                    <option value="">Todas</option>
+                    <option value="BAJA">Baja</option>
+                    <option value="MEDIA">Media</option>
+                    <option value="ALTA">Alta</option>
+                    <option value="URGENTE">Urgente</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="buscarTarea">
+                    <i class="fas fa-search"></i> Buscar:
+                </label>
+                <input type="text" id="buscarTarea" class="input-search" placeholder="Buscar por título...">
+            </div>
+            <div class="filter-group">
+                <button class="btn btn-secondary" id="btnEstadisticas">
+                    <i class="fas fa-chart-bar"></i> Estadísticas
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel de Estadísticas -->
+        <div id="panelEstadisticas" class="stats-panel" style="display: none;">
+            <div class="stats-header">
+                <h2><i class="fas fa-chart-line"></i> Métricas Kanban</h2>
+                <button class="btn-close" id="btnCerrarStats">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="stats-content">
+                <div class="stats-grid">
+                    <!-- Métricas principales -->
+                    <div class="stat-card stat-primary">
+                        <div class="stat-icon"><i class="fas fa-tasks"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Total de Tareas</div>
+                            <div class="stat-value" id="stat-total">0</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-wip">
+                        <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">WIP</div>
+                            <div class="stat-value" id="stat-wip">0</div>
+                            <div class="stat-sublabel">Work In Progress</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-success">
+                        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Tasa de Completado</div>
+                            <div class="stat-value" id="stat-tasa-completado">0%</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-danger">
+                        <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Tasa de Cancelación</div>
+                            <div class="stat-value" id="stat-tasa-cancelacion">0%</div>
+                        </div>
+                    </div>
+
+                    <!-- Throughput -->
+                    <div class="stat-card stat-info">
+                        <div class="stat-icon"><i class="fas fa-tachometer-alt"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Throughput</div>
+                            <div class="stat-value-small">
+                                <div>Hoy: <span id="stat-throughput-hoy">0</span></div>
+                                <div>Semana: <span id="stat-throughput-semana">0</span></div>
+                                <div>Mes: <span id="stat-throughput-mes">0</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tiempos -->
+                    <div class="stat-card stat-warning">
+                        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Lead Time Promedio</div>
+                            <div class="stat-value" id="stat-lead-time">-</div>
+                            <div class="stat-sublabel">horas</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card stat-info">
+                        <div class="stat-icon"><i class="fas fa-sync-alt"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-label">Cycle Time Promedio</div>
+                            <div class="stat-value" id="stat-cycle-time">-</div>
+                            <div class="stat-sublabel">horas</div>
+                        </div>
+                    </div>
+
+                    <!-- Distribución por Estado -->
+                    <div class="stat-card stat-chart">
+                        <div class="stat-header-small">
+                            <i class="fas fa-chart-pie"></i> Por Estado
+                        </div>
+                        <div class="stat-chart-content" id="chart-estados">
+                            <!-- Se llenará dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Distribución por Prioridad -->
+                    <div class="stat-card stat-chart">
+                        <div class="stat-header-small">
+                            <i class="fas fa-chart-bar"></i> Por Prioridad
+                        </div>
+                        <div class="stat-chart-content" id="chart-prioridades">
+                            <!-- Se llenará dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanban Board -->
+        <div class="kanban-board" id="kanbanBoard">
+            <!-- Columna: PENDIENTE -->
+            <div class="kanban-column" data-estado="PENDIENTE">
+                <div class="column-header">
+                    <h2><i class="fas fa-clock"></i> Pendiente</h2>
+                    <span class="badge" id="count-PENDIENTE">0</span>
+                </div>
+                <div class="column-content" id="column-PENDIENTE" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    <!-- Las tareas se insertarán aquí -->
+                </div>
+            </div>
+
+            <!-- Columna: EN_PROGRESO -->
+            <div class="kanban-column" data-estado="EN_PROGRESO">
+                <div class="column-header">
+                    <h2><i class="fas fa-spinner"></i> En Progreso</h2>
+                    <span class="badge" id="count-EN_PROGRESO">0</span>
+                </div>
+                <div class="column-content" id="column-EN_PROGRESO" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    <!-- Las tareas se insertarán aquí -->
+                </div>
+            </div>
+
+            <!-- Columna: COMPLETADA -->
+            <div class="kanban-column" data-estado="COMPLETADA">
+                <div class="column-header">
+                    <h2><i class="fas fa-check-circle"></i> Completada</h2>
+                    <span class="badge" id="count-COMPLETADA">0</span>
+                </div>
+                <div class="column-content" id="column-COMPLETADA" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    <!-- Las tareas se insertarán aquí -->
+                </div>
+            </div>
+
+            <!-- Columna: CANCELADA -->
+            <div class="kanban-column" data-estado="CANCELADA">
+                <div class="column-header">
+                    <h2><i class="fas fa-times-circle"></i> Cancelada</h2>
+                    <span class="badge" id="count-CANCELADA">0</span>
+                </div>
+                <div class="column-content" id="column-CANCELADA" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    <!-- Las tareas se insertarán aquí -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Crear/Editar Tarea -->
+    <div id="modalTarea" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitulo">Nueva Tarea</h2>
+                <button class="btn-close" id="btnCerrarModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="formTarea">
+                <input type="hidden" id="tareaId">
+                
+                <div class="form-group">
+                    <label for="titulo">Título <span class="required">*</span></label>
+                    <input type="text" id="titulo" required maxlength="200" placeholder="Ej: Implementar nueva funcionalidad">
+                </div>
+
+                <div class="form-group">
+                    <label for="descripcion">Descripción</label>
+                    <textarea id="descripcion" rows="4" maxlength="1000" placeholder="Descripción detallada de la tarea..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="estado">Estado</label>
+                        <select id="estado" required>
+                            <option value="PENDIENTE">Pendiente</option>
+                            <option value="EN_PROGRESO">En Progreso</option>
+                            <option value="COMPLETADA">Completada</option>
+                            <option value="CANCELADA">Cancelada</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prioridad">Prioridad</label>
+                        <select id="prioridad" required>
+                            <option value="BAJA">Baja</option>
+                            <option value="MEDIA" selected>Media</option>
+                            <option value="ALTA">Alta</option>
+                            <option value="URGENTE">Urgente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="btnCancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Cargando...</p>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
+
